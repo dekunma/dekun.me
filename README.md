@@ -1,8 +1,15 @@
-Dekun's personal website.  
-Powered by:
+# dekun.me
 
-- Notion
-- Vercel
-- https://github.com/splitbee/notion-api-worker
-- https://github.com/splitbee/react-notion
-- https://giscus.app/
+Dekun's personal website: a pixel rain scene. Plain HTML, CSS and JavaScript, no build step.
+
+```bash
+python3 -m http.server 8000
+```
+
+- `index.html`: the words
+- `style.css`: layout and type
+- `scene.js`: rain, camera parallax, slow motion
+- `run.js`: the hidden game that starts when you click the horse
+- `flight.js`: the hidden game that starts when you click the sheep
+- `best.js`: best scores, kept in the browser
+- `sprites.js`: the pixel art

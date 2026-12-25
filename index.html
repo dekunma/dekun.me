@@ -1,16 +1,38 @@
 <!DOCTYPE html>
 <html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Dekun Ma</title>
+    <meta name="description" content="Dekun Ma's personal website" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="0; url=https://wucyx1p3n6.larksuite.com/docx/UsjmdDE1loMazjx2XVcuxhK2sVc">
-    <title>Redirecting...</title>
-</head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
 
-<body>
-    <p>If you are not redirected automatically, <a
-            href="https://wucyx1p3n6.larksuite.com/docx/UsjmdDE1loMazjx2XVcuxhK2sVc">click here</a>.</p>
-</body>
+    <!-- Hovering anything marked data-slow slows the rain down. -->
+    <main>
+      <h1><span data-slow>Hello, I'm Dekun!</span></h1>
+      <p><span data-slow>Software Engineer at <a class="flexport" href="https://www.flexport.com/" target="_blank" rel="noopener">Flexport</a>.</span></p>
+      <p><span data-slow>Previously at <span class="tiktok"><span>Tik</span><span>Tok</span></span>.</span></p>
 
+      <nav aria-label="Links">
+        <a data-slow href="https://github.com/dekunma" target="_blank" rel="noopener">GitHub</a>
+        <a data-slow href="https://www.linkedin.com/in/dekunma/" target="_blank" rel="noopener">LinkedIn</a>
+      </nav>
+    </main>
+
+    <p id="score" aria-hidden="true"></p>
+
+    <!-- The closest drops fall in front of the words. -->
+    <canvas id="near" aria-hidden="true"></canvas>
+
+    <script type="module" src="scene.js"></script>
+  </body>
 </html>
