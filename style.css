@@ -1,0 +1,211 @@
+:root {
+  --ink: #f2f5fa;
+  --soft: #9aa6b8;
+  --edge: 24px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: #000;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #000;
+  color: var(--soft);
+  font-family: "Jersey 10", ui-monospace, Menlo, monospace;
+  font-size: 28px;
+  line-height: 1.15;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+#near {
+  z-index: 2;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100svh;
+  max-width: 1080px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  /* Extra room at the bottom keeps the words clear of the animals. */
+  padding: 80px var(--edge) 150px;
+}
+
+h1 {
+  color: var(--ink);
+  font-size: 52px;
+  font-weight: 400;
+  line-height: 1;
+  margin-bottom: 20px;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+p + p {
+  margin-top: 10px;
+}
+
+a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+p a:hover,
+nav a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+/* Shown from the start of a game until the animals are back together. */
+#score {
+  position: fixed;
+  z-index: 1;
+  top: calc(24px + env(safe-area-inset-top));
+  right: calc(var(--edge) + env(safe-area-inset-right));
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+
+#score.shown {
+  opacity: 1;
+}
+
+#score span {
+  color: var(--soft);
+  margin-right: 0.6em;
+}
+
+main {
+  transition: opacity 0.6s;
+}
+
+/* The flight crosses the words, so they step back. */
+.flying main {
+  opacity: 0.2;
+}
+
+/* During a game the whole screen is the jump button. */
+.playing,
+.playing body {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.playing main {
+  pointer-events: none;
+}
+
+.flexport:hover {
+  color: #566ae5;
+}
+
+.tiktok {
+  color: var(--ink);
+}
+
+.tiktok:hover span:first-child {
+  color: #25f4ee;
+}
+
+.tiktok:hover span:last-child {
+  color: #fe2c55;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-top: 24px;
+}
+
+nav a {
+  padding: 10px 0;
+}
+
+@media (max-width: 359px) {
+  body {
+    font-size: 24px;
+  }
+
+  h1 {
+    font-size: 44px;
+  }
+}
+
+@media (min-width: 800px) {
+  :root {
+    --edge: 56px;
+  }
+
+  body {
+    font-size: 40px;
+  }
+
+  h1 {
+    font-size: 88px;
+    margin-bottom: 28px;
+  }
+
+  nav {
+    gap: 0 36px;
+    margin-top: 36px;
+  }
+}
+
+/* Phones held sideways: the animals sit beside the words, not under them. */
+@media (max-height: 480px) and (min-width: 560px) {
+  body {
+    font-size: 24px;
+  }
+
+  h1 {
+    font-size: 40px;
+    margin-bottom: 10px;
+  }
+
+  p + p {
+    margin-top: 4px;
+  }
+
+  nav {
+    margin-top: 10px;
+  }
+
+  main {
+    max-width: 540px;
+    padding-top: 56px;
+    padding-bottom: 24px;
+  }
+}
