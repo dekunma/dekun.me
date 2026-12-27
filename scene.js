@@ -1,6 +1,6 @@
 import { Flight, SIDES } from "./flight.js";
 import { Run } from "./run.js";
-import { bead, birds, cloud, fallenFence, fences, hangings, Horse, Sheep, smallStar } from "./sprites.js";
+import { bead, birds, cloud, fallenFence, fences, hangings, Horse, rainier, Sheep, smallStar } from "./sprites.js";
 import { Tilt } from "./tilt.js";
 
 // Everything is drawn on a coarse grid and scaled up, so one "pixel" here is
@@ -86,7 +86,7 @@ function resize() {
 }
 
 function plant() {
-  drops = Array.from({ length: Math.round((width * height) / 320) }, () => {
+  drops = Array.from({ length: Math.round((width * height) / 500) }, () => {
     const near = FARTHEST + (1 - FARTHEST) * Math.random() ** 2.1;
     return {
       near,
@@ -128,6 +128,12 @@ function drawStars() {
     ctx.fillRect(Math.round(mod(x + scrolled() * 0.06, width)), Math.round(y), 1, 1);
   }
   ctx.globalAlpha = 1;
+}
+
+// So far away that it never moves, neither with the camera nor in a game.
+function drawMountain() {
+  const left = width * 0.76 - rainier.width / 2;
+  ctx.drawImage(rainier, Math.round(left), Math.round(ground(FARTHEST)) - rainier.height);
 }
 
 function moveCamera(dt) {
@@ -351,6 +357,7 @@ function frame(now) {
   frontCtx.clearRect(0, 0, width, height);
 
   drawStars();
+  drawMountain();
   grass.forEach(drawGrass);
   splashes.forEach(drawSplash);
   let animalsDrawn = false;
