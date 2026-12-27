@@ -1,6 +1,7 @@
 import { Flight, SIDES } from "./flight.js";
 import { Run } from "./run.js";
 import { bead, birds, cloud, fallenFence, fences, hangings, Horse, Sheep, smallStar } from "./sprites.js";
+import { Tilt } from "./tilt.js";
 
 // Everything is drawn on a coarse grid and scaled up, so one "pixel" here is
 // several real ones. Depth is stored as `near`: 1 is right at the camera and
@@ -30,6 +31,7 @@ const sheep = new Sheep();
 const horse = new Horse();
 const run = new Run();
 const flight = new Flight();
+const tilt = new Tilt();
 
 let pixel = 4; // real pixels per drawn one
 let width = 0;
@@ -130,8 +132,12 @@ function drawStars() {
 
 function moveCamera(dt) {
   let target = pointer.x;
-  // Without a mouse the camera drifts by itself between touches.
-  if (!pointer.mouse && time - pointer.lastTouch > 1.5) target = Math.sin(time * 0.35) * 0.45;
+  // Without a mouse the camera follows the phone's lean between touches, and
+  // drifts a little by itself, or more if there is no lean to follow.
+  if (!pointer.mouse && time - pointer.lastTouch > 1.5) {
+    const drift = Math.sin(time * 0.35) * 0.45;
+    target = tilt.active ? tilt.x + drift * 0.3 : drift;
+  }
   if (calm.matches) target = 0;
 
   const before = camera;
@@ -396,7 +402,11 @@ addEventListener("pointermove", (event) => {
 });
 addEventListener("click", (event) => {
   const animal = animalUnder(event);
-  if (!animal) return;
+  if (!animal) {
+    // A tap on nothing in particular is a calm moment for the iPhone dialog.
+    if (!pointer.mouse && resting() && !event.target.closest("a")) tilt.ask();
+    return;
+  }
   slow = false;
   if (animal === horse) run.start(width);
   else flight.start(width, animalSpots().floor);

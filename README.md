@@ -11,5 +11,6 @@ python3 -m http.server 8000
 - `scene.js`: rain, camera parallax, slow motion
 - `run.js`: the hidden game that starts when you click the horse
 - `flight.js`: the hidden game that starts when you click the sheep
+- `tilt.js`: moves the camera when a phone leans
 - `best.js`: best scores, kept in the browser
 - `sprites.js`: the pixel art
