@@ -1,5 +1,4 @@
-// Day or night. Starts out as the visitor's system is set, and follows it if
-// that changes. The class is first set in index.html, before anything shows.
+// Day or night. Every visit starts at night, until the mountain is clicked.
 
 const FADE = 0.6; // seconds, the same as in style.css
 const BARS = { day: "#93cdf6", night: "#000000" }; // the browser's own bars
@@ -15,25 +14,14 @@ export class Theme {
   day = false;
   light = 0; // 0 at night, 1 by day, in between while it fades
 
-  constructor() {
-    const system = matchMedia("(prefers-color-scheme: light)");
-    this.#set(system.matches);
-    this.light = this.day ? 1 : 0;
-    system.addEventListener("change", () => this.#set(system.matches));
-  }
-
   toggle() {
-    this.#set(!this.day);
+    this.day = !this.day;
+    document.documentElement.classList.toggle("day", this.day);
+    document.querySelector('meta[name="theme-color"]').content = this.day ? BARS.day : BARS.night;
   }
 
   update(dt) {
     const step = dt / FADE;
     this.light = Math.max(0, Math.min(1, this.light + (this.day ? step : -step)));
-  }
-
-  #set(day) {
-    this.day = day;
-    document.documentElement.classList.toggle("day", day);
-    document.querySelector('meta[name="theme-color"]').content = day ? BARS.day : BARS.night;
   }
 }
