@@ -1,7 +1,30 @@
+/* Registered as colors so that they can fade between day and night. */
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2f5fa;
+}
+
+@property --soft {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #9aa6b8;
+}
+
 :root {
   --ink: #f2f5fa;
   --soft: #9aa6b8;
+  --sky: #000;
+  --flexport: #566ae5;
   --edge: 24px;
+  transition: --ink 0.6s, --soft 0.6s;
+}
+
+:root.day {
+  --ink: #1f5296;
+  --soft: #3d6a9e;
+  --sky: #93cdf6;
+  --flexport: #4343ee;
 }
 
 * {
@@ -10,12 +33,12 @@
 }
 
 html {
-  background: #000;
+  background: var(--sky);
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: #000;
+  background: var(--sky);
   color: var(--soft);
   font-family: "Jersey 10", ui-monospace, Menlo, monospace;
   font-size: 28px;
@@ -128,7 +151,7 @@ main {
 }
 
 .flexport:hover {
-  color: #566ae5;
+  color: var(--flexport);
 }
 
 .tiktok {
@@ -141,6 +164,13 @@ main {
 
 .tiktok:hover span:last-child {
   color: #fe2c55;
+}
+
+/* On a light background TikTok's own logo is black, with the two colors
+   showing at its edges. */
+.day .tiktok:hover span {
+  color: #000;
+  text-shadow: -0.05em -0.05em #25f4ee, 0.05em 0.05em #fe2c55;
 }
 
 nav {

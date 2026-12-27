@@ -1,6 +1,7 @@
 import { Flight, SIDES } from "./flight.js";
 import { Run } from "./run.js";
-import { bead, birds, cloud, fallenFence, fences, hangings, Horse, rainier, Sheep, smallStar } from "./sprites.js";
+import { bead, birds, cloud, fallenFence, fences, flowers, hangings, Horse, onRainier, rainier, Sheep, smallStar } from "./sprites.js";
+import { mix, Theme } from "./theme.js";
 import { Tilt } from "./tilt.js";
 
 // Everything is drawn on a coarse grid and scaled up, so one "pixel" here is
@@ -15,10 +16,24 @@ const ANIMALS = 0.5;
 
 const WIND = 0.7; // how much a game drags the rain sideways
 const SLOW = 0.05; // fraction of normal speed while a word is hovered
-const RAIN = ["#1a2230", "#283448", "#3f506a", "#667d9c", "#a3b9d4"];
-const DOWNPOUR = ["#4f7fd6", "#86b1ff"];
 const RAINBOW = ["#ff5a5f", "#ff9f45", "#ffe05c", "#5fd068", "#4aa8ff", "#a06bff"];
-const GRASS = ["#14251c", "#1d3828", "#2b5239"];
+const DAY_RAIN = 0.5; // how much of the night's rain also falls by day
+// Far to near.
+const NIGHT = {
+  rain: ["#1a2230", "#283448", "#3f506a", "#667d9c", "#a3b9d4"],
+  downpour: ["#4f7fd6", "#86b1ff"],
+  grass: ["#14251c", "#1d3828", "#2b5239"],
+};
+const DAY = {
+  rain: ["#b2d8f3", "#9accf0", "#82beec", "#6bafe7", "#569fe0"],
+  downpour: ["#3f86e0", "#62a4f0"],
+  grass: ["#84bd6c", "#6fae5b", "#5c9d4e"],
+};
+// Top to bottom.
+const DAY_SKY = ["#93cdf6", "#e9f6fd"];
+const FAR_HILLS = ["#c3dfe3", "#b2d6cb"];
+const NEAR_HILLS = ["#b0d8b4", "#a3d09c"];
+const MEADOW = ["#a0d486", "#7fc069"];
 
 const scene = document.getElementById("scene");
 const front = document.getElementById("near");
@@ -32,15 +47,21 @@ const horse = new Horse();
 const run = new Run();
 const flight = new Flight();
 const tilt = new Tilt();
+const theme = new Theme();
+const daylight = document.createElement("canvas"); // the sky and hills by day
+const meadow = document.createElement("canvas"); // the grass in front of them
 
 let pixel = 4; // real pixels per drawn one
 let width = 0;
 let height = 0;
 let drops = [];
 let grass = [];
+let blooms = []; // the flowers, only out by day
 let stars = [];
 let clear = 0; // 1 when the rain has stopped and the stars are out
 let splashes = [];
+let colors = NIGHT; // or DAY, or a mix while one fades into the other
+let colorsFor = 0; // the light those were mixed for
 
 const pointer = { x: 0, lastTouch: -Infinity, mouse: false };
 let reach = 0; // how far the closest drops shift, each way
@@ -54,8 +75,9 @@ let last = 0;
 
 const mod = (value, size) => ((value % size) + size) % size;
 const ground = (near) => height - 28 + 42 * near;
-const shade = (colors, near) =>
-  colors[Math.min(colors.length - 1, Math.floor(((near - FARTHEST) / (1 - FARTHEST)) * colors.length))];
+// Which of a list of colors, far to near, belongs to a depth.
+const shade = ({ length }, near) =>
+  Math.min(length - 1, Math.floor(((near - FARTHEST) / (1 - FARTHEST)) * length));
 
 // Slides with the camera, and wraps so the rain never runs out at the sides.
 const PAD = 12;
@@ -81,21 +103,72 @@ function resize() {
     canvas.style.width = `${w * pixel}px`;
     canvas.style.height = `${h * pixel}px`;
   }
+  paintDaylight();
   // Phones change height whenever the address bar moves; keep the rain then.
   if (widthChanged || !drops.length) plant();
+}
+
+// Low, uneven hills: how far the land rises at x, from 0 to about 1.
+const rise = (x, wide) =>
+  0.5 + 0.28 * Math.sin(x / wide) + 0.15 * Math.sin(x / (wide * 0.43) + 1.7) + 0.07 * Math.sin(x / (wide * 0.17) + 4);
+
+function fade(target, [from, to], top, bottom) {
+  const gradient = target.createLinearGradient(0, top, 0, bottom);
+  gradient.addColorStop(0, from);
+  gradient.addColorStop(1, to);
+  target.fillStyle = gradient;
+}
+
+function paintDaylight() {
+  for (const canvas of [daylight, meadow]) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  const horizon = Math.round(ground(FARTHEST));
+  const back = daylight.getContext("2d");
+  fade(back, DAY_SKY, 0, horizon);
+  back.fillRect(0, 0, width, height);
+
+  const hills = (target, base, tall, wide) => {
+    for (let x = 0; x < width; x++) {
+      const top = Math.round(base - tall * rise(x, wide));
+      target.fillRect(x, top, 1, height - top);
+    }
+  };
+  fade(back, FAR_HILLS, horizon - 18, horizon);
+  hills(back, horizon - 4, 13, 47);
+  fade(back, NEAR_HILLS, horizon - 12, horizon);
+  hills(back, horizon - 3, 8, 29);
+
+  // In front of the mountain, so that its foot sinks into the grass.
+  const grassy = meadow.getContext("2d");
+  fade(grassy, MEADOW, horizon - 6, height);
+  hills(grassy, horizon - 2, 5, 37);
+}
+
+function mixColors() {
+  if (theme.light === colorsFor) return;
+  colorsFor = theme.light;
+  colors = Object.fromEntries(
+    Object.entries(NIGHT).map(([name, list]) => [name, list.map((color, i) => mix(color, DAY[name][i], theme.light))]),
+  );
 }
 
 function plant() {
   drops = Array.from({ length: Math.round((width * height) / 500) }, () => {
     const near = FARTHEST + (1 - FARTHEST) * Math.random() ** 2.1;
+    const nightOnly = Math.random() > DAY_RAIN;
+    const waiting = nightOnly && theme.day;
     return {
       near,
+      nightOnly,
+      waiting,
       x: Math.random() * (width + PAD * 2),
-      y: Math.random() * height,
+      y: waiting ? 0 : Math.random() * height,
       fall: 45 + 270 * near,
       length: 2 + 13 * near,
       thick: near > 0.7 ? 2 : 1,
-      color: shade(RAIN, near),
+      color: shade(NIGHT.rain, near),
     };
   }).sort((a, b) => a.near - b.near);
 
@@ -106,9 +179,26 @@ function plant() {
       near,
       x: Math.random() * (width + PAD * 2),
       tall: 1 + Math.round(near * 3 * Math.random()),
-      color: shade(GRASS, near * 1.3),
+      color: shade(NIGHT.grass, near * 1.3),
     };
   }).sort((a, b) => a.near - b.near);
+
+  // A few small groups of one kind each, spread along the whole width. The
+  // kinds take turns, so that even a narrow screen gets all of them.
+  const span = width + PAD * 2;
+  const groups = Math.max(6, Math.round(span / 50));
+  const first = Math.floor(Math.random() * flowers.length);
+  blooms = Array.from({ length: groups }, (_, i) => {
+    const middle = ((i + Math.random()) / groups) * span;
+    const depth = 0.18 + 0.36 * Math.random();
+    const kind = flowers[(first + i) % flowers.length];
+    return Array.from({ length: 1 + Math.floor(Math.random() * 3) }, (_, j) => {
+      const near = depth + 0.08 * Math.random();
+      return { near, x: middle + j * (4 + 3 * Math.random()), image: near > 0.32 ? kind.near : kind.far };
+    });
+  })
+    .flat()
+    .sort((a, b) => a.near - b.near);
 }
 
 const starsIn = () =>
@@ -119,11 +209,19 @@ const starsIn = () =>
     bright: Math.random() < 0.25,
   }));
 
+function drawByDay(image) {
+  if (!theme.light) return;
+  ctx.globalAlpha = theme.light;
+  ctx.drawImage(image, 0, 0);
+  ctx.globalAlpha = 1;
+}
+
 function drawStars() {
-  if (clear < 0.02) return;
+  const shown = clear * (1 - theme.light);
+  if (shown < 0.02) return;
   for (const { x, y, blink, bright } of stars) {
     const twinkle = Math.sin(time * 1.5 + blink) > 0.8 ? 0.4 : 1;
-    ctx.globalAlpha = clear * twinkle * (bright ? 0.8 : 0.4);
+    ctx.globalAlpha = shown * twinkle * (bright ? 0.8 : 0.4);
     ctx.fillStyle = "#b9c6e6";
     ctx.fillRect(Math.round(mod(x + scrolled() * 0.06, width)), Math.round(y), 1, 1);
   }
@@ -131,9 +229,18 @@ function drawStars() {
 }
 
 // So far away that it never moves, neither with the camera nor in a game.
+function mountainSpot() {
+  const { width: wide, height: tall } = rainier.night;
+  return { left: Math.round(width * 0.76 - wide / 2), top: Math.round(ground(FARTHEST)) - tall };
+}
+
 function drawMountain() {
-  const left = width * 0.76 - rainier.width / 2;
-  ctx.drawImage(rainier, Math.round(left), Math.round(ground(FARTHEST)) - rainier.height);
+  const { left, top } = mountainSpot();
+  ctx.drawImage(rainier.night, left, top);
+  if (!theme.light) return;
+  ctx.globalAlpha = theme.light;
+  ctx.drawImage(rainier.day, left, top);
+  ctx.globalAlpha = 1;
 }
 
 function moveCamera(dt) {
@@ -159,9 +266,11 @@ function moveRain(dt) {
   // and it is clear what to steer around. Landed drops wait for the end.
   clear += ((flight.playing ? 1 : 0) - clear) * (1 - Math.exp(-dt * 1.5));
 
+  // By day some drops wait for the night in the same way.
+  const held = (drop) => flight.playing || (theme.day && drop.nightOnly);
   for (const drop of drops) {
     if (drop.waiting) {
-      if (flight.playing) continue;
+      if (held(drop)) continue;
       drop.waiting = false;
       drop.y = -Math.random() * height;
     }
@@ -173,8 +282,8 @@ function moveRain(dt) {
     };
     drop.x = Math.random() * (width + PAD * 2);
     drop.y = -Math.random() * height * 0.25;
-    // A drop still above the screen when a flight starts never shows itself.
-    drop.waiting = flight.playing;
+    // A drop still above the screen when its wait starts never shows itself.
+    drop.waiting = held(drop);
   }
 
   for (const splash of splashes) {
@@ -192,7 +301,7 @@ function drawDrop(target, drop) {
   const x = screenX(drop.x, drop.near);
   const y = Math.round(drop.y);
 
-  target.fillStyle = drop.color;
+  target.fillStyle = colors.rain[drop.color];
   if (Math.abs(lean * length) < 0.5) {
     target.fillRect(Math.round(x), y - length, drop.thick, length);
     return;
@@ -206,7 +315,7 @@ function drawSplash({ x, y, color, age }) {
   const step = Math.floor(age / 0.08);
   const left = Math.round(x);
   const top = Math.round(y);
-  ctx.fillStyle = color;
+  ctx.fillStyle = colors.rain[color];
   if (step === 0) {
     ctx.fillRect(left - 1, top - 1, 3, 1);
   } else {
@@ -218,10 +327,19 @@ function drawSplash({ x, y, color, age }) {
 function drawGrass({ x, near, tall, color }) {
   const left = Math.round(groundX(x, near));
   const base = Math.round(ground(near));
-  ctx.fillStyle = color;
+  ctx.fillStyle = colors.grass[color];
   ctx.fillRect(left, base - tall, 1, tall);
   ctx.fillRect(left + 2, base - tall - 1, 1, tall + 1);
   ctx.fillRect(left + 4, base - tall + 1, 1, Math.max(1, tall - 1));
+}
+
+function drawFlowers() {
+  if (!theme.light) return;
+  ctx.globalAlpha = theme.light;
+  for (const { x, near, image } of blooms) {
+    ctx.drawImage(image, Math.round(groundX(x, near)), Math.round(ground(near)) - image.height);
+  }
+  ctx.globalAlpha = 1;
 }
 
 const resting = () => run.idle && flight.idle;
@@ -241,7 +359,7 @@ function drawSky(floor) {
     if (raining) {
       const from = cloudTop + cloud.height - 2;
       for (let i = 0; i < 14; i++) {
-        ctx.fillStyle = DOWNPOUR[i % 2];
+        ctx.fillStyle = colors.downpour[i % 2];
         // Uneven spacing and speeds, so the columns never line up.
         const spacing = 11 + ((i * 5) % 4);
         const shift = Math.floor(time * (130 + ((i * 37) % 50)) + i * i * 7) % spacing;
@@ -352,13 +470,18 @@ function frame(now) {
   document.documentElement.classList.toggle("flying", flight.playing);
   showScore();
   moveRain(dt);
+  theme.update(dt);
+  mixColors();
 
   ctx.clearRect(0, 0, width, height);
   frontCtx.clearRect(0, 0, width, height);
 
+  drawByDay(daylight);
   drawStars();
   drawMountain();
+  drawByDay(meadow);
   grass.forEach(drawGrass);
+  drawFlowers();
   splashes.forEach(drawSplash);
   let animalsDrawn = false;
   for (const drop of drops) {
@@ -389,6 +512,13 @@ function animalUnder({ clientX, clientY, target }) {
   return null;
 }
 
+// The mountain switches between day and night, also only at rest.
+function overMountain({ clientX, clientY, target }) {
+  if (!resting() || overWords(target)) return false;
+  const { left, top } = mountainSpot();
+  return onRainier(clientX / pixel - left, clientY / pixel - top);
+}
+
 // Whichever game is on takes the jump button; the other ignores it.
 function hop() {
   run.jump();
@@ -403,12 +533,16 @@ function follow(event) {
 
 addEventListener("pointermove", (event) => {
   follow(event);
-  document.documentElement.style.cursor = animalUnder(event) ? "pointer" : "";
+  document.documentElement.style.cursor = animalUnder(event) || overMountain(event) ? "pointer" : "";
   // Dragging a finger down ducks until it lifts.
   if (run.playing && event.pointerType !== "mouse" && event.clientY - touchStart > 24) run.duck(true);
 });
 addEventListener("click", (event) => {
   const animal = animalUnder(event);
+  if (!animal && overMountain(event)) {
+    theme.toggle();
+    return;
+  }
   if (!animal) {
     // A tap on nothing in particular is a calm moment for the iPhone dialog.
     if (!pointer.mouse && resting() && !event.target.closest("a")) tilt.ask();

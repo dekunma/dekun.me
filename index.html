@@ -6,6 +6,10 @@
     <title>Dekun Ma</title>
     <meta name="description" content="Dekun Ma's personal website" />
     <meta name="theme-color" content="#000000" />
+    <script>
+      // Before the first paint, so a light screen never flashes black.
+      document.documentElement.classList.toggle("day", matchMedia("(prefers-color-scheme: light)").matches);
+    </script>
     <link rel="icon" href="favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

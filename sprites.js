@@ -35,7 +35,17 @@ const COLORS = {
   k: "#17131a",
 };
 
-function sprite(rows) {
+// The mountain in daylight.
+const DAY_COLORS = {
+  1: "#ffffff",
+  2: "#dbe7f3",
+  3: "#b3c6da",
+  4: "#8199b4",
+  5: "#64879a",
+  6: "#3f7059",
+};
+
+function sprite(rows, colors = COLORS) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(...rows.map((row) => row.length));
   canvas.height = rows.length;
@@ -43,7 +53,7 @@ function sprite(rows) {
   rows.forEach((row, y) => {
     [...row].forEach((key, x) => {
       if (key === ".") return;
-      ctx.fillStyle = COLORS[key];
+      ctx.fillStyle = colors[key];
       ctx.fillRect(x, y, 1, 1);
     });
   });
@@ -256,7 +266,7 @@ const horseTails = [
   ["mm...", ".mmm.", ".mmmm", "..mmm", "..mmm", "..mmm", "..mmm", "...mm", "...m."],
   ["mm....", ".mmm..", ".mmmm.", "..mmmm", "...mmm", "....mm", "....mm", ".....m"],
   ["mm.....", ".mmmm..", "..mmmmm", "....mmm", ".....mm", "......m"],
-].map(sprite);
+].map((rows) => sprite(rows));
 
 const between = (min, max) => min + Math.random() * (max - min);
 
@@ -615,8 +625,28 @@ export const smallStar = sprite([
 
 export const bead = sprite([".y.", "yyy", ".y."]);
 
+const FLOWER_COLORS = {
+  l: "#7a63d2", // lupine
+  L: "#a596ec",
+  r: "#e2476a", // paintbrush
+  R: "#f47f86",
+  v: "#c49be8", // aster
+  w: "#ffffff", // avalanche lily
+  y: "#f7cf4d",
+  t: "#4c8f45", // stems and leaves
+};
+
+// What blooms along Rainier's trails in summer. `far` is the same flower from
+// further away.
+export const flowers = [
+  { near: [".L.", ".l.", "lLl", "lll", ".t.", "tt."], far: ["L", "l", "t"] },
+  { near: [".R.", "rRr", "rrr", ".t.", ".tt"], far: ["R", "r", "t"] },
+  { near: [".v.", "vyv", ".v.", ".t."], far: ["v", "t"] },
+  { near: ["w.w", ".y.", "w.w", ".t.", "tt."], far: ["w", "t"] },
+].map(({ near, far }) => ({ near: sprite(near, FLOWER_COLORS), far: sprite(far, FLOWER_COLORS) }));
+
 // Mount Rainier as Seattle sees it, with Little Tahoma on its left shoulder.
-export const rainier = sprite([
+const rainierRows = [
   "....................................................................................................................................................",
   "......................................................................111...........................................................................",
   "..................................................................1111111111........................................................................",
@@ -667,4 +697,13 @@ export const rainier = sprite([
   ".......6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6....",
   "6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.6.",
   "....................................................................................................................................................",
-]);
+];
+
+export const rainier = { night: sprite(rainierRows), day: sprite(rainierRows, DAY_COLORS) };
+
+// Whether a point, from the sprite's top left corner, is on the mountain and
+// not in the sky beside it.
+export function onRainier(x, y) {
+  const peak = rainierRows.findIndex((row) => (row[Math.floor(x)] ?? ".") !== ".");
+  return peak >= 0 && y >= peak && y < rainierRows.length;
+}
