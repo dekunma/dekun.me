@@ -16,6 +16,7 @@
   --soft: #9aa6b8;
   --sky: #000;
   --flexport: #566ae5;
+  --copied: #5fd068;
   --edge: 24px;
   transition: --ink 0.6s, --soft 0.6s;
 }
@@ -25,6 +26,7 @@
   --soft: #3d6a9e;
   --sky: #93cdf6;
   --flexport: #4343ee;
+  --copied: #14602c;
 }
 
 * {
@@ -182,6 +184,12 @@ nav {
 
 nav a {
   padding: 10px 0;
+}
+
+nav .copied,
+nav .copied:hover {
+  color: var(--copied);
+  text-decoration: none;
 }
 
 @media (max-width: 359px) {

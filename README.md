@@ -10,6 +10,7 @@ python3 -m http.server 8000
 - `style.css`: layout and type
 - `scene.js`: rain, camera parallax, slow motion
 - `theme.js`: night, or day after a click on the mountain
+- `email.js`: copies the address when you click Email
 - `run.js`: the hidden game that starts when you click the horse
 - `flight.js`: the hidden game that starts when you click the sheep
 - `tilt.js`: moves the camera when a phone leans
